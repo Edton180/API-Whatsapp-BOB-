@@ -56,3 +56,19 @@ git ls-remote https://github.com/Edton180/API-Whatsapp-BOB-.git refs/heads/main
 ```
 
 Se o comando pedir usuário e senha, o repositório está privado para quem não tem token.
+
+### Público, privado ou trocando de um para o outro
+
+- **Público:** nada a configurar. Um token vencido que ficou no `.env` não atrapalha: o OmniFlow tenta com o
+  token e, se o GitHub recusar, de novo sem ele.
+- **Privado na mesma conta do OmniFlow:** um só token em `OMNIFLOW_UPDATE_TOKEN` com acesso aos dois.
+- **Privado em outra conta:** token só da BOB em `WHATSAPP_BOB_UPDATE_TOKEN` no `.env` do OmniFlow (sem ele
+  vale o `OMNIFLOW_UPDATE_TOKEN`).
+- **Endereço SSH** (`WHATSAPP_BOB_GIT=git@github.com:...`): usa a chave SSH do servidor, não o token.
+
+Se o repositório não abrir, o painel do OmniFlow mostra o motivo no card da BOB (privado sem token, token
+recusado, ramo inexistente, sem internet ou limite do GitHub) e o `whatsapp-bob.sh atualizar` diz o mesmo
+no terminal. Nada é alterado nesse caso.
+
+**Docker Compose com o repositório privado:** o `git pull` usa as credenciais do git da máquina. Para usar
+um token só uma vez, sem gravá-lo: `git pull https://x-access-token:SEU_TOKEN@github.com/Edton180/API-Whatsapp-BOB-.git main`.
