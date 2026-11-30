@@ -89,6 +89,19 @@ server {
 
 Depois, `sudo certbot --nginx -d bob.seudominio.com.br`.
 
+O certificado se renova sozinho: o pacote do certbot liga o `certbot.timer`, que confere duas vezes por dia e
+renova 30 dias antes de vencer, recarregando o Nginx. Para conferir e testar:
+
+```bash
+systemctl list-timers 'certbot*'        # deve listar certbot.timer (ou snap.certbot.renew.timer)
+sudo certbot renew --dry-run            # simula a renovação sem trocar o certificado
+```
+
+Se nenhum timer aparecer, agende pelo cron do root:
+`echo "17 3,15 * * * root certbot renew --quiet" | sudo tee /etc/cron.d/certbot-renovar`.
+Instalada junto com o OmniFlow, a BOB fica na rede interna e quem cuida do certificado é o OmniFlow
+(Sistema › Domínios e SSL, com a validade e o botão **Renovar agora**).
+
 ## Variáveis do `.env`
 
 | Variável | Padrão | Para que serve |
