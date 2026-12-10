@@ -451,8 +451,37 @@ func (s *Session) GroupInfo(ctx context.Context, group string) (any, error) {
 	return c.GetGroupInfo(ctx, jid)
 }
 
+// GroupCreateOptions são as regras opcionais de um grupo novo. Vazio = padrão do WhatsApp.
+type GroupCreateOptions struct {
+	// MemberAddMode: "admin_add" (só admins adicionam) ou "all_member_add".
+	MemberAddMode string `json:"memberAddMode"`
+	// ShareHistoryMode: quem pode compartilhar o histórico recente com quem entra:
+	// "admin_share" ou "all_member_share" (padrão do WhatsApp Web desde 12/2026).
+	ShareHistoryMode string `json:"shareHistoryMode"`
+	// Approval: novos membros precisam de aprovação de um admin.
+	Approval bool `json:"approval"`
+	// Announce: só admins enviam mensagens.
+	Announce bool `json:"announce"`
+	// Locked: só admins editam os dados do grupo.
+	Locked bool `json:"locked"`
+}
+
+func (o GroupCreateOptions) validate() error {
+	switch o.MemberAddMode {
+	case "", string(types.GroupMemberAddModeAdmin), string(types.GroupMemberAddModeAllMember):
+	default:
+		return errors.New("memberAddMode deve ser admin_add ou all_member_add")
+	}
+	switch o.ShareHistoryMode {
+	case "", string(types.GroupMemberShareGroupHistoryModeAdmin), string(types.GroupMemberShareGroupHistoryModeAllMember):
+	default:
+		return errors.New("shareHistoryMode deve ser admin_share ou all_member_share")
+	}
+	return nil
+}
+
 // GroupCreate cria um grupo.
-func (s *Session) GroupCreate(ctx context.Context, name string, members []string) (any, error) {
+func (s *Session) GroupCreate(ctx context.Context, name string, members []string, opts ...GroupCreateOptions) (any, error) {
 	c, err := s.Client()
 	if err != nil {
 		return nil, err
@@ -464,7 +493,19 @@ func (s *Session) GroupCreate(ctx context.Context, name string, members []string
 	if err != nil {
 		return nil, err
 	}
-	return c.CreateGroup(ctx, whatsmeow.ReqCreateGroup{Name: name, Participants: ps})
+	req := whatsmeow.ReqCreateGroup{Name: name, Participants: ps}
+	if len(opts) > 0 {
+		o := opts[0]
+		if err := o.validate(); err != nil {
+			return nil, err
+		}
+		req.MemberAddMode = types.GroupMemberAddMode(o.MemberAddMode)
+		req.MemberShareGroupHistoryMode = types.GroupMemberShareGroupHistoryMode(o.ShareHistoryMode)
+		req.GroupMembershipApprovalMode = types.GroupMembershipApprovalMode{IsJoinApprovalRequired: o.Approval}
+		req.GroupAnnounce = types.GroupAnnounce{IsAnnounce: o.Announce}
+		req.GroupLocked = types.GroupLocked{IsLocked: o.Locked}
+	}
+	return c.CreateGroup(ctx, req)
 }
 
 // GroupParticipants adiciona, remove, promove ou rebaixa participantes.
