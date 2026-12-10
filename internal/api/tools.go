@@ -216,6 +216,7 @@ func (s *Server) bulkGroupCreate(c *gin.Context) {
 		Description  string     `json:"description"`
 		IntervalSecs int        `json:"intervalSeconds"`
 		Label        string     `json:"label"`
+		engine.GroupCreateOptions
 	}
 	if !bind(c, &req) {
 		return
@@ -223,7 +224,7 @@ func (s *Server) bulkGroupCreate(c *gin.Context) {
 	sess := s.session(c)
 	job, err := s.Engine.Bulk().Start(current(c).Id, engine.BulkGroupCreate, req.Label, req.Names, req.IntervalSecs,
 		func(ctx context.Context, name string) (string, error) {
-			res, err := sess.GroupCreate(ctx, name, req.Participants)
+			res, err := sess.GroupCreate(ctx, name, req.Participants, req.GroupCreateOptions)
 			if err != nil {
 				return "", err
 			}

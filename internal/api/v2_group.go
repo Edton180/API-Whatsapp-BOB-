@@ -69,12 +69,13 @@ func (s *Server) v2GroupCreate(c *gin.Context) {
 		Subject      string   `json:"subject"`
 		Description  string   `json:"description"`
 		Participants []string `json:"participants"`
+		engine.GroupCreateOptions
 	}
 	if !v2Bind(c, &req) {
 		return
 	}
 	sess := s.session(c)
-	res, err := sess.GroupCreate(c.Request.Context(), req.Subject, req.Participants)
+	res, err := sess.GroupCreate(c.Request.Context(), req.Subject, req.Participants, req.GroupCreateOptions)
 	if err != nil {
 		v2Engine(c, err)
 		return

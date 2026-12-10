@@ -9,6 +9,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/edton180/api-whatsapp-bob/internal/engine"
 )
 
 // stringList aceita "x" ou ["x", "y"].
@@ -290,6 +292,7 @@ type groupRequest struct {
 	Participants stringList `json:"participants"`
 	Reset        bool       `json:"reset"`
 	Code         string     `json:"code"`
+	engine.GroupCreateOptions
 }
 
 func (s *Server) groupList(c *gin.Context) {
@@ -315,7 +318,7 @@ func (s *Server) groupCreate(c *gin.Context) {
 	if name == "" {
 		name = req.Name
 	}
-	res, err := s.session(c).GroupCreate(c.Request.Context(), name, req.Participants)
+	res, err := s.session(c).GroupCreate(c.Request.Context(), name, req.Participants, req.GroupCreateOptions)
 	reply(c, res, err)
 }
 

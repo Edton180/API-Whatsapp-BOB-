@@ -84,3 +84,23 @@ estão em andamento, e as terminadas somem depois de 6 horas.
 Para extrair vários grupos de uma vez, ver quem está ativo, conferir números e links de convite, adicionar
 uma lista qualquer a um grupo com link de convite para quem recusa, ou pausar e retomar uma tarefa, veja
 [docs/ferramentas.md](ferramentas.md).
+
+## Regras do grupo na criação (2.8.0)
+
+`POST /group/create`, `POST /group/create/{instancia}` (padrão v2) e `POST /bulk/group/create`
+aceitam, além do nome e dos participantes, as regras que o WhatsApp Web passou a pedir na criação:
+
+| Campo | Valores | O que faz |
+|---|---|---|
+| `memberAddMode` | `admin_add`, `all_member_add` | Quem pode adicionar pessoas |
+| `shareHistoryMode` | `admin_share`, `all_member_share` | Quem pode compartilhar o histórico recente com quem entra (padrão `all_member_share`) |
+| `approval` | `true`/`false` | Novos membros precisam de aprovação de um admin |
+| `announce` | `true`/`false` | Só admins enviam mensagens |
+| `locked` | `true`/`false` | Só admins editam nome, foto e descrição |
+
+```json
+{"groupName": "Clientes VIP", "participants": ["5511999999999"],
+ "memberAddMode": "admin_add", "shareHistoryMode": "admin_share", "announce": true}
+```
+
+Campos ausentes seguem o padrão do WhatsApp. Valor inválido responde 400 sem criar o grupo.

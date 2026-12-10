@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## 2.8.0 - 2026-12-10
+
+- **WhatsApp Web atualizado**: whatsmeow de 07/11 para 09/12/2026 (protocolo 2.3000.1054751086).
+  Em novembro o WhatsApp passou a recusar a conexão de aparelhos com a versão antiga ("Não foi
+  possível conectar o aparelho"); a BOB continua lendo a versão atual do WhatsApp Web ao iniciar.
+- O que vem junto com a biblioteca nova: figurinhas de áudio, menções de grupo e mensagens com
+  spoiler chegam desembrulhadas no webhook; mensagens encaminhadas por robôs também; o nome
+  verificado de contas comerciais volta em `/user/info` (`VerifiedName`); download de mídia não
+  tenta outros servidores depois de erro de integridade; correções de reconexão e de chaves de
+  sincronização (app state).
+- **Regras do grupo na criação**: `memberAddMode`, `shareHistoryMode` (novo no WhatsApp: quem
+  compartilha o histórico recente com quem entra), `approval`, `announce` e `locked` em
+  `/group/create`, no padrão v2 e em `/bulk/group/create`. Veja `docs/grupos.md`.
+- `meowcaller` (chamadas) continua na versão de agosto: a versão nova troca o whatsmeow por um fork
+  incompatível; as chamadas seguem funcionando com o whatsmeow atualizado.
+- Dependências Go atualizadas (`golang.org/x/crypto`, `x/net`, `x/sys`, `libsignal`).
+
 ## 2.7.0 - 2026-11-21
 
 - **Cobranças pelo WhatsApp** (`/charge/...`): a BOB monta a cobrança, entrega ao cliente (QR Code
