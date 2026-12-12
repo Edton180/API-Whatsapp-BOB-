@@ -728,6 +728,9 @@ func applyProxy(c *whatsmeow.Client, p *proxyConf) error {
 
 // ---------------------------------------------------------------- utilidades
 
+// Digits devolve só os dígitos de s (telefone, documento). Usado também pela API, para não repetir a função.
+func Digits(s string) string { return digits(s) }
+
 func digits(s string) string {
 	var b strings.Builder
 	for _, r := range s {
