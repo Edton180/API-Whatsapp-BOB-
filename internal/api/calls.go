@@ -13,6 +13,7 @@ import (
 	"github.com/pion/webrtc/v4"
 
 	"github.com/edton180/api-whatsapp-bob/internal/calls"
+	"github.com/edton180/api-whatsapp-bob/internal/engine"
 	"github.com/edton180/api-whatsapp-bob/internal/store"
 )
 
@@ -119,7 +120,7 @@ func (s *Server) callList(c *gin.Context) {
 	q := store.CallQuery{Status: c.Query("status"), Limit: queryInt(c, "limit", 50), Offset: queryInt(c, "offset", 0)}
 	if n := strings.TrimSpace(c.Query("number")); n != "" {
 		if !strings.Contains(n, "@") {
-			n = digitsOnly(n) + "@s.whatsapp.net"
+			n = engine.Digits(n) + "@s.whatsapp.net"
 		}
 		q.Remote = n
 	}
@@ -140,16 +141,6 @@ func (s *Server) callList(c *gin.Context) {
 		out = append(out, calls.CallJSON(&list[i]))
 	}
 	ok(c, gin.H{"total": total, "limit": q.Limit, "offset": q.Offset, "calls": out})
-}
-
-func digitsOnly(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		if r >= '0' && r <= '9' {
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
 }
 
 // callLive: GET /call/live lista as chamadas em andamento (tocando ou atendidas).

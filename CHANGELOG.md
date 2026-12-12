@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 2.8.1 - 2026-12-12
+
+- Revisão de funções repetidas: a função que tira os dígitos de um número existia duas vezes
+  (no motor e nas chamadas); agora a API usa a do motor (`engine.Digits`). Nada muda para quem usa.
+- As rotas com dois endereços (padrão BOB e padrão v2, `/group/list` e `/group/myall`, `POST` e
+  `PUT` em `/instance/restart`) são apelidos de compatibilidade e apontam para a mesma função;
+  continuam como estão.
+
 ## 2.8.0 - 2026-12-10
 
 - **WhatsApp Web atualizado**: whatsmeow de 07/11 para 09/12/2026 (protocolo 2.3000.1054751086).
