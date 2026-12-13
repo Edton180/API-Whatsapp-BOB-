@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/edton180/api-whatsapp-bob/internal/netguard"
 )
 
 // Payload é o formato de todo evento enviado pela BOB.
@@ -111,7 +113,7 @@ type Dispatcher struct {
 
 func NewDispatcher() *Dispatcher {
 	return &Dispatcher{
-		HTTP:   &http.Client{Timeout: 30 * time.Second},
+		HTTP:   netguard.Client(30 * time.Second),
 		Hub:    NewHub(),
 		queues: map[string]chan []byte{},
 	}

@@ -29,6 +29,13 @@ import (
 func main() {
 	log.SetFlags(log.LstdFlags)
 	cfg := config.Load()
+	if cfg.APIKey == "troque-esta-chave" {
+		// A chave de exemplo é pública (está no .env.example): com ela qualquer um controlaria os números
+		log.Fatal("GLOBAL_API_KEY ainda é a chave de exemplo do .env.example: troque por uma chave aleatória (openssl rand -hex 32)")
+	}
+	if n := len(cfg.APIKey); n > 0 && n < 24 {
+		log.Print("AVISO: GLOBAL_API_KEY curta demais; use pelo menos 32 caracteres aleatórios (ex.: openssl rand -hex 32)")
+	}
 	if cfg.APIKey == "" {
 		log.Fatal("defina GLOBAL_API_KEY (chave global da API) no .env ou no ambiente")
 	}
@@ -70,7 +77,9 @@ func main() {
 	})
 
 	srv := &api.Server{Engine: eng, Repo: repo, Integrations: mgr, Calls: callMgr}
-	httpSrv := &http.Server{Addr: ":" + cfg.Port, Handler: srv.Router(), ReadHeaderTimeout: 15 * time.Second}
+	// Conexões paradas não seguram o servidor (lentidão proposital para esgotar conexões)
+	httpSrv := &http.Server{Addr: ":" + cfg.Port, Handler: srv.Router(), ReadHeaderTimeout: 15 * time.Second,
+		IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
 
 	go eng.Start()
 	go func() {

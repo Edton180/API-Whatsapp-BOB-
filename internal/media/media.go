@@ -26,12 +26,15 @@ import (
 	"github.com/gabriel-vasile/mimetype"
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
+
+	"github.com/edton180/api-whatsapp-bob/internal/netguard"
 )
 
 // MaxDownload limita o tamanho de um arquivo baixado (100 MB).
 const MaxDownload = 100 << 20
 
-var client = &http.Client{Timeout: 2 * time.Minute}
+// Cliente protegido: não baixa dos metadados da nuvem (nem da rede interna com BLOCK_PRIVATE_URLS).
+var client = netguard.Client(2 * time.Minute)
 
 // Load aceita uma URL http(s), um data URI ou base64 puro e devolve os bytes e o tipo.
 func Load(ctx context.Context, src string) ([]byte, string, error) {
@@ -212,8 +215,18 @@ func VoiceNote(ctx context.Context, data []byte) ([]byte, uint32, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-y", "-loglevel", "error", "-i", in, "-vn", "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "48k", "-application", "voip", out)
-	if msg, err := cmd.CombinedOutput(); err != nil {
+	encode := []string{"-vn", "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "48k", "-application", "voip", out}
+	// O arquivo vem de fora: o ffmpeg lê só o que chega pela entrada padrão e não abre outros
+	// arquivos nem endereços (playlist HLS escondida dentro de um "áudio" lendo arquivos do servidor).
+	cmd := exec.CommandContext(ctx, "ffmpeg", append([]string{"-y", "-loglevel", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0"}, encode...)...)
+	cmd.Stdin = bytes.NewReader(data)
+	msg, err := cmd.CombinedOutput()
+	if err != nil && isMP4(data) {
+		// MP4/M4A com o índice no fim precisa de leitura com saltos: lê o arquivo, forçando o leitor de MP4
+		cmd = exec.CommandContext(ctx, "ffmpeg", append([]string{"-y", "-loglevel", "error", "-protocol_whitelist", "file", "-f", "mov", "-i", in}, encode...)...)
+		msg, err = cmd.CombinedOutput()
+	}
+	if err != nil {
 		return nil, 0, fmt.Errorf("ffmpeg: %v %s", err, strings.TrimSpace(string(msg)))
 	}
 	res, err := os.ReadFile(out)
@@ -221,6 +234,11 @@ func VoiceNote(ctx context.Context, data []byte) ([]byte, uint32, error) {
 		return nil, 0, err
 	}
 	return res, duration(ctx, out), nil
+}
+
+// isMP4 diz se o conteúdo é MP4/M4A/MOV (caixa "ftyp" no início).
+func isMP4(data []byte) bool {
+	return len(data) > 12 && string(data[4:8]) == "ftyp"
 }
 
 func duration(ctx context.Context, path string) uint32 {

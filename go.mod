@@ -1,6 +1,6 @@
 module github.com/edton180/api-whatsapp-bob
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/chai2010/webp v1.4.0
