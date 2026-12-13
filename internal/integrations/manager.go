@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/edton180/api-whatsapp-bob/internal/netguard"
 	instance_model "github.com/edton180/api-whatsapp-bob/internal/store"
 )
 
@@ -189,7 +190,7 @@ func (m *Manager) client() *http.Client {
 	if m.HTTP != nil {
 		return m.HTTP
 	}
-	return &http.Client{Timeout: 60 * time.Second}
+	return netguard.Client(60 * time.Second)
 }
 
 // call faz uma requisição JSON e decodifica a resposta em out (se não for nil).

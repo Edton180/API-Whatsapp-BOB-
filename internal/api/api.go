@@ -30,7 +30,8 @@ type Server struct {
 func (s *Server) Router() *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-	r.Use(gin.Recovery(), cors())
+	_ = r.SetTrustedProxies(trustedProxies)
+	r.Use(gin.Recovery(), securityHeaders(), cors(), newAuthGuard().middleware())
 	r.MaxMultipartMemory = 64 << 20
 
 	// públicas
@@ -265,6 +266,11 @@ func (s *Server) requireAny() gin.HandlerFunc {
 		key := apiKey(c)
 		inst, err := s.Repo.ByIDOrName(c.Param("id"))
 		if err != nil {
+			// Sem a chave global, não revela quais instâncias existem
+			if !s.isGlobal(key) {
+				fail(c, http.StatusUnauthorized, errors.New("chave inválida"))
+				return
+			}
 			fail(c, http.StatusNotFound, store.ErrNotFound)
 			return
 		}

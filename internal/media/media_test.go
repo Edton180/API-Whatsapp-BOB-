@@ -11,6 +11,8 @@ import (
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"os/exec"
 	"testing"
 
 	_ "golang.org/x/image/webp"
@@ -106,5 +108,26 @@ func TestVoiceNote(t *testing.T) {
 	}
 	if string(out[:4]) != "OggS" || secs != 1 {
 		t.Fatalf("esperava OGG de 1 s, veio %q %d s", out[:4], secs)
+	}
+}
+
+func TestVoiceNoteFromM4AAndNoPlaylist(t *testing.T) {
+	if !HasFFmpeg() {
+		t.Skip("sem ffmpeg")
+	}
+	dir := t.TempDir()
+	m4a := dir + "/a.m4a"
+	// MP4 com o índice no fim (padrão do ffmpeg): precisa do caminho de leitura do arquivo
+	if out, err := exec.Command("ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=2", "-c:a", "aac", m4a).CombinedOutput(); err != nil {
+		t.Skipf("ffmpeg sem aac: %v %s", err, out)
+	}
+	data, _ := os.ReadFile(m4a)
+	if _, secs, err := VoiceNote(context.Background(), data); err != nil || secs < 1 {
+		t.Fatalf("m4a: %v (%d s)", err, secs)
+	}
+	// playlist que tenta ler um arquivo do servidor é recusada
+	evil := []byte("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:1.0,\nfile:///etc/passwd\n#EXT-X-ENDLIST\n")
+	if _, _, err := VoiceNote(context.Background(), evil); err == nil {
+		t.Fatal("playlist HLS não pode ser convertida")
 	}
 }

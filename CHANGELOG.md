@@ -1,5 +1,27 @@
 # Histórico de versões
 
+## 2.9.0 - 2026-12-13
+
+Revisão de segurança.
+
+- **Trava de chaves erradas**: 20 chaves inválidas em 10 minutos bloqueiam o endereço (resposta 429)
+  até a janela passar. Adivinhar a chave global ou o token de uma instância fica inviável. A rede
+  interna (o Omniflow na mesma máquina) nunca é bloqueada; `AUTH_GUARD=false` desliga.
+- **IP real só de proxy confiável**: o `X-Forwarded-For` só vale vindo da própria máquina ou da rede
+  interna (Docker, Caddy, Nginx). Quem acessa direto não troca de IP para escapar da trava.
+- **Sem ponte para a rede interna**: mídia por URL, webhooks e integrações (Chatwoot, Typebot, N8N)
+  nunca acessam os metadados da nuvem (169.254.169.254, que guardam credenciais do servidor), nem
+  por redirecionamento ou troca de DNS. `BLOCK_PRIVATE_URLS=true` também bloqueia a própria
+  máquina e a rede interna.
+- **Áudio seguro**: o ffmpeg só lê o arquivo recebido; não abre outros arquivos nem endereços
+  (playlist escondida dentro de um "áudio" tentando ler arquivos do servidor).
+- Cabeçalhos de segurança em todas as respostas (`nosniff`, sem abrir dentro de outro site, sem
+  vazar endereço) e limite de 160 MB por requisição; conexões paradas são encerradas.
+- Sem a chave global, `/instance/:id/...` responde 401 também para instância que não existe (não
+  revela os nomes).
+- A BOB **não inicia com a chave de exemplo** `troque-esta-chave` e avisa quando a chave é curta.
+- Go 1.26.12 (correções de segurança da biblioteca padrão).
+
 ## 2.8.1 - 2026-12-12
 
 - Revisão de funções repetidas: a função que tira os dígitos de um número existia duas vezes
