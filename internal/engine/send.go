@@ -420,7 +420,7 @@ func Buttons(title, description, footer string, buttons []Button) (*waE2E.Messag
 	flow := []*waE2E.InteractiveMessage_NativeFlowMessage_NativeFlowButton{}
 	for i, b := range buttons {
 		var name string
-		params := map[string]any{}
+		var params map[string]any
 		switch strings.ToLower(b.Type) {
 		case "url":
 			name, params = "cta_url", map[string]any{"display_text": b.DisplayText, "url": b.URL, "merchant_url": b.URL}

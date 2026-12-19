@@ -553,7 +553,7 @@ func (s *Session) GroupDescription(ctx context.Context, group, description strin
 	if err != nil {
 		return err
 	}
-	return c.SetGroupDescription(ctx, jid, description)
+	return c.SetGroupTopic(ctx, jid, "", "", description)
 }
 
 // GroupInvite devolve o link de convite (reset gera um novo).
