@@ -147,7 +147,7 @@ func (s *Session) CommunityCreate(ctx context.Context, name, description string)
 		return nil, err
 	}
 	if description != "" {
-		if err := c.SetGroupDescription(ctx, info.JID, description); err == nil {
+		if err := c.SetGroupTopic(ctx, info.JID, "", "", description); err == nil {
 			info.Topic = description
 		}
 	}

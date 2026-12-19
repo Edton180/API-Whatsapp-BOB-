@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 2.9.1 - 2026-12-19
+
+Manutenção.
+
+- **whatsmeow atualizado** (versão de 16/12/2026), a biblioteca que conversa com o WhatsApp.
+- **Bibliotecas de chamada e rede atualizadas**: pion/webrtc 4.2.30, golang.org/x/net 0.65.0,
+  golang.org/x/crypto 0.62.0.
+- **Descrição do grupo** usa a função atual do whatsmeow (`SetGroupTopic`); a antiga foi marcada
+  como obsoleta.
+- Limpezas apontadas pela análise estática (checagem repetida do URL do Chatwoot, variável sem uso
+  nos botões).
+
 ## 2.9.0 - 2026-12-13
 
 Revisão de segurança.

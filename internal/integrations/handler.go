@@ -83,7 +83,7 @@ func (m *Manager) set(kind string) gin.HandlerFunc {
 			var cw ChatwootConfig
 			_ = json.Unmarshal(raw, &cw)
 			cw.Token = keep(cw.Token, func() string { p, _ := decode[ChatwootConfig](old); return p.Token })
-			if !validURL(cw.Url) || !validURL(cw.Url) || cw.AccountId == "" || cw.Token == "" || cw.InboxId == 0 {
+			if !validURL(cw.Url) || cw.AccountId == "" || cw.Token == "" || cw.InboxId == 0 {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "informe url, accountId, token e inboxId do Chatwoot"})
 				return
 			}
