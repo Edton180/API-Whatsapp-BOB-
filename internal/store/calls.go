@@ -17,9 +17,13 @@ const (
 	CallEnded     = "ended"
 	CallRejected  = "rejected"
 	CallMissed    = "missed"
+	CallFailed    = "failed" // caiu por falha técnica (ex.: o navegador não conectou ao áudio)
 
 	// ReasonElsewhere é o motivo de quando a chamada foi atendida em outro aparelho (celular).
 	ReasonElsewhere = "accepted_elsewhere"
+	// ReasonBrowser é o motivo de quando a BOB desligou porque o navegador do atendente não
+	// conseguiu se conectar ao áudio (rede ou firewall bloqueando a porta UDP das chamadas).
+	ReasonBrowser = "browser_unreachable"
 )
 
 // Call é uma chamada de voz ou vídeo da instância. Só os dados da chamada ficam guardados:
@@ -45,7 +49,7 @@ func (Call) TableName() string { return "bob_calls" }
 
 // Final diz se o status encerra a chamada (não muda mais).
 func (c *Call) Final() bool {
-	return c.Status == CallEnded || c.Status == CallRejected || c.Status == CallMissed
+	return c.Status == CallEnded || c.Status == CallRejected || c.Status == CallMissed || c.Status == CallFailed
 }
 
 // ErrCallNotFound é devolvido quando a chamada não existe na instância.

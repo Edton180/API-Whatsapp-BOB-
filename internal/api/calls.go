@@ -34,6 +34,7 @@ func (s *Server) registerCalls(r *gin.Engine, inst gin.HandlerFunc) {
 	g.POST("/mute", s.callMute)
 	g.POST("/camera", s.callCamera)
 	g.POST("/ice", s.callICE)
+	g.POST("/test", s.callTest)
 }
 
 // failCall traduz os erros das chamadas para o código HTTP certo.
@@ -330,4 +331,22 @@ func callReply(c *gin.Context, err error) {
 		return
 	}
 	ok(c, gin.H{"ok": true})
+}
+
+// callTest: POST /call/test {"sdp": "...", "agent": "Ana"}. Testa a conexão de áudio do navegador
+// com a BOB sem ligar para ninguém; o navegador confere se a conexão chegou a "connected".
+func (s *Server) callTest(c *gin.Context) {
+	if !s.callsReady(c) {
+		return
+	}
+	req, okReq := bindMedia(c, false)
+	if !okReq {
+		return
+	}
+	res, err := s.Calls.Test(req.media())
+	if err != nil {
+		failCall(c, err)
+		return
+	}
+	ok(c, res)
 }

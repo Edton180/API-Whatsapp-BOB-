@@ -254,3 +254,23 @@ func TestPublicIPs(t *testing.T) {
 		t.Fatalf("publicIPs = %q", got)
 	}
 }
+
+// O teste de chamadas liga só o navegador à BOB, sem ninguém do outro lado, e conecta.
+func TestManagerTestConnectsBrowser(t *testing.T) {
+	api, closer, err := newAPI(config.WebRTC{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closer()
+	m := &Manager{api: api}
+	browser := newFakeBrowser(t, webrtc.MimeTypePCMU)
+	defer browser.pc.Close()
+	res, err := m.Test(Media{SDP: browser.offer(t), Agent: "Ana"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := browser.pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: res.SDP}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "o navegador conectar", func() bool { return browser.pc.ConnectionState() == webrtc.PeerConnectionStateConnected })
+}
