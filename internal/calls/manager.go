@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"sync"
 	"time"
@@ -153,8 +154,9 @@ type liveCall struct {
 	agent     string
 	muted     bool
 	camera    bool
-	upgrade   bool // o contato pediu para ligar o vídeo e ainda não foi aceito
-	claimed   bool // um atendente já pegou a chamada (atendendo ou atendida)
+	upgrade   bool   // o contato pediu para ligar o vídeo e ainda não foi aceito
+	claimed   bool   // um atendente já pegou a chamada (atendendo ou atendida)
+	failure   string // motivo técnico quando a própria BOB derrubou a chamada
 	connected bool
 	ended     bool
 }
@@ -244,6 +246,7 @@ func (lc *liveCall) onEnd(reason string) {
 	lc.ended = true
 	br := lc.br
 	lc.br = nil
+	failure := lc.failure
 	lc.mu.Unlock()
 	if br != nil {
 		br.Close()
@@ -264,6 +267,10 @@ func (lc *liveCall) onEnd(reason string) {
 	}
 	if strings.Contains(reason, "elsewhere") {
 		reason = store.ReasonElsewhere
+	}
+	if failure != "" {
+		// Não foi o contato que deixou de atender: a BOB desligou porque o áudio não conectou
+		status, reason = store.CallFailed, failure
 	}
 	rec, err := lc.m.Repo.FinishCall(lc.inst, lc.id, status, reason, time.Now())
 	if err != nil {
@@ -338,7 +345,10 @@ func (lc *liveCall) attach(agent, offer string) (string, error) {
 		failed: func() {
 			// O navegador caiu ou a rede não deixou conectar: a chamada não fica muda para o contato.
 			if lc.bridgeRef() == br {
-				lc.sess.Logf("WARN", "conexão com o navegador falhou na chamada %s", lc.id)
+				lc.sess.Logf("WARN", "conexão com o navegador falhou na chamada %s: o navegador não alcançou a porta UDP das chamadas (veja WEBRTC_PUBLIC_IP e o firewall)", lc.id)
+				lc.mu.Lock()
+				lc.failure = store.ReasonBrowser
+				lc.mu.Unlock()
 				_ = lc.call.Hangup()
 			}
 		},
@@ -683,4 +693,21 @@ func (m *Manager) Ring(ctx context.Context, sess *engine.Session, number string,
 	time.AfterFunc(dur, func() { _ = c.Hangup() })
 	sess.Emit(EventRinging, callJSON(rec, lc))
 	return callJSON(rec, lc), nil
+}
+
+// Test liga só o navegador à BOB, sem chamar ninguém, para conferir se o áudio passa (rede,
+// firewall, porta UDP). O navegador sabe que deu certo quando a conexão fica "connected". A
+// conexão de teste fecha sozinha em 20 s.
+func (m *Manager) Test(md Media) (*Result, error) {
+	var br *bridge
+	br, answer, err := newBridge(m.api, ICEServers(m.Cfg, md.Agent, time.Now()), md.SDP, bridgeHooks{
+		audio: func([]float32) {}, video: func([]byte) {},
+		connected: func() { log.Printf("teste de chamadas: navegador conectado (%s)", br.selectedPair()) },
+		failed:    func() { log.Printf("teste de chamadas: o navegador não alcançou a porta UDP das chamadas") },
+	})
+	if err != nil {
+		return nil, err
+	}
+	time.AfterFunc(20*time.Second, br.Close)
+	return &Result{SDP: answer, Type: "answer", Ice: ICEServers(m.Cfg, md.Agent, time.Now())}, nil
 }

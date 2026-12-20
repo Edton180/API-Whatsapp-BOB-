@@ -84,3 +84,17 @@ func TestCloseOpenCalls(t *testing.T) {
 		}
 	}
 }
+
+func TestCallFailedIsFinal(t *testing.T) {
+	r := newCallRepo(t)
+	if _, err := r.CreateCall(&Call{InstanceID: "i1", CallID: "F", FromMe: true}); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := r.FinishCall("i1", "F", CallFailed, ReasonBrowser, time.Now())
+	if c.Status != CallFailed || c.Reason != ReasonBrowser || !c.Final() {
+		t.Fatalf("falha técnica deveria ficar como failed: %+v", c)
+	}
+	if c, _ := r.FinishCall("i1", "F", CallEnded, "", time.Now()); c.Status != CallFailed {
+		t.Fatalf("chamada encerrada não muda mais: %+v", c)
+	}
+}

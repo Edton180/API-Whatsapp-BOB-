@@ -144,6 +144,7 @@ R += [
   ("Chamadas", "post", "/call/hangup", I, "Desliga", {"callId": "ABC123"}),
   ("Chamadas", "post", "/call/mute", I, "Microfone do atendente (o contato ouve silêncio)", {"callId": "ABC123", "muted": True}),
   ("Chamadas", "post", "/call/camera", I, "Liga ou desliga a câmera (numa chamada de voz, pede para passar a vídeo)", {"callId": "ABC123", "on": True}),
+  ("Chamadas", "post", "/call/test", I, "Testa a conexão de áudio do navegador com a BOB sem ligar para ninguém (fecha sozinha em 20 s)", {"sdp": "v=0...", "agent": "Ana"}),
   ("Chamadas", "post", "/call/ice", I, "Candidato ICE extra do navegador (opcional; a oferta já leva os candidatos)", {"callId": "ABC123", "candidate": "candidate:...", "sdpMid": "0", "sdpMLineIndex": 0}),
   ("Canais", "post", "/newsletter/create", I, "Cria um canal", {"name": "Novidades", "description": "Ofertas da semana", "picture": ""}),
   ("Canais", "post", "/newsletter/info", I, "Dados do canal pelo id ou link", {"newsletterId": "120363000000000000@newsletter"}),

@@ -109,7 +109,7 @@ Todas aceitam o token da instância no cabeçalho `apikey`, ou a chave global co
 | `POST /call/settings` | `{"enabled": true}` liga ou desliga |
 | `GET /call/ice-servers?agent=Ana` | STUN e TURN (com senha temporária) para o `RTCPeerConnection` |
 | `GET /call/live` | Chamadas tocando ou em andamento, com o atendente de cada uma |
-| `GET /call/list` | Histórico: `?status=missed\|ended\|rejected\|ringing\|connected&number=&video=true&since=<unix>&limit=50&offset=0` |
+| `GET /call/list` | Histórico: `?status=missed\|ended\|rejected\|failed\|ringing\|connected&number=&video=true&since=<unix>&limit=50&offset=0` |
 | `GET /call/info/{callId}` | Uma chamada |
 | `POST /call/answer` | `{"callId", "sdp", "agent"}` atende no navegador. Outro atendente que tentar recebe **409** |
 | `POST /call/start` | `{"number", "video", "sdp", "agent"}` liga para um número |
@@ -119,6 +119,7 @@ Todas aceitam o token da instância no cabeçalho `apikey`, ou a chave global co
 | `POST /call/mute` | `{"callId", "muted": true}` microfone do atendente (o contato ouve silêncio) |
 | `POST /call/camera` | `{"callId", "on": true}` câmera; numa chamada de voz pede ao contato para passar a vídeo, e aceita se o contato pediu |
 | `POST /call/ice` | Candidato ICE extra (opcional) |
+| `POST /call/test` | `{"sdp": "..."}`: testa a conexão de áudio do navegador com a BOB sem ligar para ninguém. Deu certo se o `RTCPeerConnection` chegar a `connected` |
 | `POST /call/offer/{instância}` | Padrão v2: faz o número tocar por `callDuration` segundos e desliga, sem atendente |
 
 `answer`, `start` e `transfer` respondem:
@@ -139,7 +140,7 @@ Categoria `CALL` no webhook e no WebSocket (no padrão v2 todos chegam como `CAL
 | `CallRinging` | Chamada recebida tocando, ou ligação feita chamando |
 | `CallConnected` | Atendida (pelo navegador, ou o contato atendeu a ligação feita) |
 | `CallMedia` | Microfone, câmera, pedido de vídeo do contato ou transferência |
-| `CallEnded` | Encerrada (`status`: `ended`, `missed`, `rejected`; `reason` com o motivo do WhatsApp) |
+| `CallEnded` | Encerrada (`status`: `ended`, `missed`, `rejected` ou `failed`; `reason` com o motivo do WhatsApp, ou `browser_unreachable` quando a BOB desligou porque o navegador não conectou ao áudio em 30 s) |
 
 `CallOffer`, `CallAccept` e `CallTerminate` continuam chegando como antes, para quem já usa.
 

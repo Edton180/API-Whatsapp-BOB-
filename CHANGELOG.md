@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 2.10.0 - 2026-12-20
+
+Chamadas.
+
+- **Motivo real quando a ligação cai**: se o navegador do atendente não consegue se conectar ao áudio
+  (rede ou firewall bloqueando a porta UDP das chamadas), a BOB desliga em 30 s como antes, mas agora a
+  chamada fica com `status: failed` e `reason: browser_unreachable`, em vez de "perdida" ou "encerrada".
+  O registro mostra o que conferir (`WEBRTC_PUBLIC_IP` e o firewall).
+- **`POST /call/test`**: testa a conexão de áudio do navegador com a BOB sem ligar para ninguém.
+
 ## 2.9.2 - 2026-12-20
 
 Correção.
