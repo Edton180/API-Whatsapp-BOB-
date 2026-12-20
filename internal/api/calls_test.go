@@ -52,8 +52,13 @@ func TestCallRoutes(t *testing.T) {
 	if r := call(t, h, "POST", "/call/answer", tok, map[string]any{"callId": "X"}); r.Code != 400 {
 		t.Fatalf("answer sem sdp: %d", r.Code)
 	}
-	if r := call(t, h, "POST", "/call/answer", tok, map[string]any{"callId": "X", "sdp": "v=0"}); r.Code != http.StatusNotFound {
+	// Oferta sem a quebra de linha final (o OmniFlow apara os textos) vale; lixo é recusado antes de tocar.
+	offer := "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\na=rtpmap:111 opus/48000/2"
+	if r := call(t, h, "POST", "/call/answer", tok, map[string]any{"callId": "X", "sdp": offer}); r.Code != http.StatusNotFound {
 		t.Fatalf("answer: %d %s", r.Code, r.Raw)
+	}
+	if r := call(t, h, "POST", "/call/answer", tok, map[string]any{"callId": "X", "sdp": "isto não é SDP"}); r.Code != http.StatusBadRequest {
+		t.Fatalf("answer com SDP quebrado: %d %s", r.Code, r.Raw)
 	}
 	for _, p := range []string{"/call/hangup", "/call/mute", "/call/camera"} {
 		if r := call(t, h, "POST", p, tok, map[string]any{"callId": "X"}); r.Code != http.StatusNotFound {

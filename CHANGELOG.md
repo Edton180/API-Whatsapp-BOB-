@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 2.10.1 - 2026-12-20
+
+Chamadas.
+
+- **Corrige "oferta SDP inválida: failed to unmarshal SDP: EOF"** ao ligar ou atender pelo OmniFlow: a oferta
+  do navegador chegava sem a quebra de linha final (o OmniFlow apara os textos dos pedidos) e o celular tocava
+  e caía. A BOB devolve a quebra de linha que falta e confere a oferta antes de tocar o celular: oferta quebrada
+  recebe 400 sem ligar para ninguém.
+
 ## 2.10.0 - 2026-12-20
 
 Chamadas.

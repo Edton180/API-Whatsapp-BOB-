@@ -4,12 +4,14 @@ package api
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/pion/sdp/v3"
 	"github.com/pion/webrtc/v4"
 
 	"github.com/edton180/api-whatsapp-bob/internal/calls"
@@ -190,6 +192,16 @@ func bindMedia(c *gin.Context, needCall bool) (*callMediaRequest, bool) {
 	}
 	if strings.TrimSpace(req.SDP) == "" {
 		fail(c, http.StatusBadRequest, errors.New(`informe "sdp" com a oferta WebRTC do navegador`))
+		return nil, false
+	}
+	// Quem repassa a oferta pode tirar a quebra de linha final (o Laravel apara os textos dos
+	// pedidos) e o leitor de SDP falha com "EOF": devolve a quebra e confere a oferta antes de
+	// tocar o celular, para não ligar e cair em seguida.
+	if !strings.HasSuffix(req.SDP, "\n") {
+		req.SDP += "\r\n"
+	}
+	if err := new(sdp.SessionDescription).Unmarshal([]byte(req.SDP)); err != nil {
+		fail(c, http.StatusBadRequest, fmt.Errorf("oferta SDP inválida: %w", err))
 		return nil, false
 	}
 	if needCall && req.CallID == "" {
