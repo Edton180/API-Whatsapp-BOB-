@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 2.9.2 - 2026-12-20
+
+Correção.
+
+- **Chamadas mostram o telefone de quem ligou**: a oferta da chamada traz o telefone junto do LID
+  (caller_pn). A BOB agora guarda esse par antes de registrar a chamada, e o histórico e os eventos
+  `Call*` saem com o número (ex.: 5591...) em vez do código LID (ex.: 15346253738084).
+
 ## 2.9.1 - 2026-12-19
 
 Manutenção.
