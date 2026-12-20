@@ -141,6 +141,7 @@ func (s *Session) onConnected() {
 
 func (s *Session) onCall(v *events.CallOffer) {
 	inst := s.Instance()
+	s.saveCallerPN(v)
 	if s.e.Calls != nil && s.e.Calls.Handles(s.ID) {
 		// Chamadas ligadas: o gerenciador registra, toca para os atendentes ou recusa.
 		s.emit("CallOffer", v)
@@ -319,4 +320,22 @@ func (s *Session) chatPN(info types.MessageInfo) string {
 		return pn.ToNonAD().String()
 	}
 	return ""
+}
+
+// saveCallerPN guarda o par LID -> telefone que o WhatsApp manda na oferta da chamada
+// (caller_pn). Sem isso, quem liga de um contato ainda desconhecido aparecia no histórico com
+// o código LID (ex.: 15346253738084) no lugar do telefone. Roda antes do motor de chamadas,
+// que registra a chamada logo em seguida com o número já resolvido.
+func (s *Session) saveCallerPN(v *events.CallOffer) {
+	lid, pn := v.CallCreator.ToNonAD(), v.CallCreatorAlt.ToNonAD()
+	if lid.Server != types.HiddenUserServer || pn.IsEmpty() || pn.Server != types.DefaultUserServer {
+		return
+	}
+	c := s.client()
+	if c == nil || c.Store == nil || c.Store.LIDs == nil {
+		return
+	}
+	if err := c.Store.LIDs.PutLIDMapping(context.Background(), lid, pn); err != nil {
+		s.logf("WARN", "chamada: não guardou o telefone do LID %s: %v", lid.User, err)
+	}
 }
