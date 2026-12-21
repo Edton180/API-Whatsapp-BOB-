@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 2.10.2 - 2026-12-21
+
+Atualizações.
+
+- **whatsmeow** atualizado para a versão de 21/12/2026 (protocolo do WhatsApp em dia), `golang.org/x/image` 0.49.0 e
+  `mimetype` 1.4.17. A biblioteca de chamadas fica na versão atual: a nova troca o whatsmeow por outra base e não é
+  compatível.
+
 ## 2.10.1 - 2026-12-20
 
 Chamadas.
