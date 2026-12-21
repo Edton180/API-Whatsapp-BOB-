@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/chai2010/webp v1.4.0
-	github.com/gabriel-vasile/mimetype v1.4.16
+	github.com/gabriel-vasile/mimetype v1.4.17
 	github.com/gin-gonic/gin v1.12.0
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3
@@ -18,8 +18,8 @@ require (
 	github.com/pion/webrtc/v4 v4.2.30
 	github.com/purpshell/meowcaller v0.0.0-20260811012811-27a3c6b18657
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
-	go.mau.fi/whatsmeow v0.0.0-20261216173742-6986d8707c02
-	golang.org/x/image v0.47.0
+	go.mau.fi/whatsmeow v0.0.0-20261221172530-a05cc9d48b9a
+	golang.org/x/image v0.49.0
 	google.golang.org/protobuf v1.36.12
 	gorm.io/driver/postgres v1.6.3
 	gorm.io/driver/sqlite v1.6.0
