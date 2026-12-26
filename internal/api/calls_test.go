@@ -32,6 +32,24 @@ func TestCallRoutes(t *testing.T) {
 		t.Fatalf("callsEnabled não foi gravado: %s", r.Raw)
 	}
 
+	// Gravação: liga sem reconectar e aparece nas configurações e na instância.
+	r = call(t, h, "POST", "/call/settings", tok, map[string]any{"record": true})
+	if r.Code != 200 || data(r)["record"] != true || data(r)["enabled"] != true || data(r)["reconnected"] != false {
+		t.Fatalf("gravar: %s", r.Raw)
+	}
+	if r := call(t, h, "GET", "/call/settings", tok, nil); data(r)["record"] != true {
+		t.Fatalf("record não foi gravado: %s", r.Raw)
+	}
+	if r := call(t, h, "GET", "/instance/info/fone", key, nil); data(r)["callsRecord"] != true {
+		t.Fatalf("callsRecord não foi gravado: %s", r.Raw)
+	}
+	if r := call(t, h, "GET", "/call/recording/NAOEXISTE", tok, nil); r.Code != http.StatusNotFound {
+		t.Fatalf("recording: %d", r.Code)
+	}
+	if r := call(t, h, "DELETE", "/call/recording/NAOEXISTE", tok, nil); r.Code != http.StatusNotFound {
+		t.Fatalf("recording delete: %d", r.Code)
+	}
+
 	r = call(t, h, "GET", "/call/ice-servers?agent=ana", tok, nil)
 	if r.Code != 200 || !strings.Contains(r.Raw, "stun:") || strings.Contains(r.Raw, "credential") {
 		t.Fatalf("ice: %s", r.Raw)
