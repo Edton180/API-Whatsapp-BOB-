@@ -536,11 +536,13 @@
     } else if (live) {
       actions = (phone && phone.id === c.callId ? "" : `<button class="btn small" data-call="transfer" data-id="${esc(c.callId)}">Puxar para este navegador</button>`) +
         `<button class="btn danger small" data-call="hangup" data-id="${esc(c.callId)}">Desligar</button>`;
-    } else if (c.recorded) {
-      actions = `<button class="btn small" data-call="recording" data-id="${esc(c.callId)}">Ouvir gravação</button>`;
+    } else {
+      actions = (c.recorded ? `<button class="btn small" data-call="recording" data-id="${esc(c.callId)}">Ouvir gravação</button>` : "") +
+        `<button class="btn small danger" data-call="delete" data-id="${esc(c.callId)}" title="Apagar do histórico">🗑</button>`;
     }
     const agent = c.agent ? ` · ${esc(c.agent)}` : "";
-    return `<div class="call-row ${live && c.status === "ringing" ? "ringing" : ""}"><span>${kind} ${dir}</span><div class="who"><strong>${esc(fmtNum(c))}</strong><div class="muted small">${when}${agent}${c.durationSec ? " · " + fmtDur(c.durationSec) : ""}${c.reason ? " · " + esc(c.reason) : ""}</div></div><span class="pill ${cls}">${esc(label)}</span>${actions}</div>`;
+    const pick = live ? "" : `<input type="checkbox" class="call-pick" value="${esc(c.callId)}" aria-label="Selecionar">`;
+    return `<div class="call-row ${live && c.status === "ringing" ? "ringing" : ""}">${pick}<span>${kind} ${dir}</span><div class="who"><strong>${esc(fmtNum(c))}</strong><div class="muted small">${when}${agent}${c.durationSec ? " · " + fmtDur(c.durationSec) : ""}${c.reason ? " · " + esc(c.reason) : ""}</div></div><span class="pill ${cls}">${esc(label)}</span>${actions}</div>`;
   }
 
   async function pollCalls() {
@@ -565,6 +567,23 @@
     if (r.error) { $("#call-history").innerHTML = `<p class="error">${esc(r.error)}</p>`; return; }
     $("#call-history").innerHTML = r.calls.length ? r.calls.map((c) => callRow(c, false)).join("") : '<p class="muted">Nenhuma chamada registrada ainda.</p>';
   }
+
+  // Apagar do histórico: uma (🗑 na linha), as marcadas ou todas. As em andamento ficam.
+  const pickedCalls = () => [...document.querySelectorAll("#call-history .call-pick:checked")].map((i) => i.value);
+  $("#call-history").addEventListener("change", () => { $("#call-del-selected").disabled = !pickedCalls().length; });
+  async function deleteCalls(body, msg) {
+    if (!confirm(msg)) return;
+    const r = await api("DELETE", "/call/history", body, callInst());
+    toast(r.deleted === 1 ? "1 chamada apagada" : r.deleted + " chamadas apagadas");
+    $("#call-del-selected").disabled = true;
+    loadHistory();
+  }
+  $("#call-del-selected").addEventListener("click", (e) => run(e.target, () => {
+    const ids = pickedCalls();
+    return deleteCalls({ callIds: ids }, `Apagar ${ids.length} chamada(s) do histórico? As gravações também serão apagadas.`);
+  }));
+  $("#call-del-all").addEventListener("click", (e) => run(e.target, () =>
+    deleteCalls({ all: true }, "Apagar todo o histórico de chamadas desta instância? As gravações também serão apagadas. Não dá para desfazer.")));
 
   // Monta o RTCPeerConnection, espera os candidatos e devolve a oferta pronta.
   async function preparePhone(video) {
@@ -656,6 +675,9 @@
         await api("POST", "/call/reject", { callId: id }, callInst());
       } else if (act === "hangup") {
         await api("POST", "/call/hangup", { callId: id }, callInst());
+      } else if (act === "delete") {
+        await deleteCalls({ callIds: [id] }, "Apagar esta chamada do histórico? A gravação também será apagada.");
+        return;
       } else if (act === "recording") {
         // A rota pede o apikey no cabeçalho: baixa o arquivo e abre num player
         const res = await fetch("/call/recording/" + encodeURIComponent(id), { headers: { apikey: KEY, instance: callInst() } });

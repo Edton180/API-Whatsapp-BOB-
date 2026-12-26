@@ -136,6 +136,8 @@
       <div class="card">
         <div class="toolbar"><h3>Histórico</h3><span class="spacer"></span>
           <select id="call-filter" aria-label="Filtro"><option value="">Todas</option><option value="missed">Perdidas</option><option value="ended">Atendidas e encerradas</option><option value="rejected">Recusadas</option></select>
+          <button class="btn small danger" id="call-del-selected" disabled>🗑 Apagar selecionadas</button>
+          <button class="btn small danger" id="call-del-all">🗑 Apagar todo o histórico</button>
         </div>
         <div id="call-history" class="call-list"></div>
       </div>
