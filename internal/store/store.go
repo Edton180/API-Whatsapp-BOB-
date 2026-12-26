@@ -53,6 +53,8 @@ type Instance struct {
 
 	// Chamadas atendidas pelo navegador (motor VoIP). Mudar exige reconectar a instância.
 	CallsEnabled bool `json:"callsEnabled" gorm:"default:false"`
+	// Grava o áudio das chamadas atendidas (WAV estéreo: contato à esquerda, atendente à direita).
+	CallsRecord bool `json:"callsRecord" gorm:"default:false"`
 }
 
 // Base64 diz se a mídia recebida vai em base64 no webhook desta instância.

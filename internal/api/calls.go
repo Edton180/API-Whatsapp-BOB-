@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -20,7 +21,8 @@ import (
 )
 
 // Chamadas de voz e vídeo. O navegador do atendente manda a oferta SDP (WebRTC) e recebe a
-// resposta na mesma requisição; o áudio e o vídeo passam pela BOB sem serem gravados.
+// resposta na mesma requisição; o áudio e o vídeo passam pela BOB e só o áudio é gravado, quando
+// a instância liga a gravação.
 func (s *Server) registerCalls(r *gin.Engine, inst gin.HandlerFunc) {
 	g := r.Group("/call", inst)
 	g.GET("/settings", s.callSettings)
@@ -29,6 +31,8 @@ func (s *Server) registerCalls(r *gin.Engine, inst gin.HandlerFunc) {
 	g.GET("/list", s.callList)
 	g.GET("/live", s.callLive)
 	g.GET("/info/:callId", s.callInfo)
+	g.GET("/recording/:callId", s.callRecording)
+	g.DELETE("/recording/:callId", s.callRecordingDelete)
 	g.POST("/start", s.callStart)
 	g.POST("/answer", s.callAnswer)
 	g.POST("/transfer", s.callTransfer)
@@ -70,6 +74,7 @@ func (s *Server) callSettings(c *gin.Context) {
 		"rejectCall": inst.RejectCall,
 		"msgCall":    inst.MsgRejectCall,
 		"available":  s.Calls != nil,
+		"record":     inst.CallsRecord,
 	})
 }
 
@@ -81,15 +86,28 @@ func (s *Server) callSettingsSave(c *gin.Context) {
 	}
 	var req struct {
 		Enabled *bool `json:"enabled"`
+		Record  *bool `json:"record"`
 	}
 	if !bind(c, &req) {
 		return
 	}
-	if req.Enabled == nil {
-		fail(c, http.StatusBadRequest, errors.New(`informe "enabled": true ou false`))
+	if req.Enabled == nil && req.Record == nil {
+		fail(c, http.StatusBadRequest, errors.New(`informe "enabled" e/ou "record": true ou false`))
 		return
 	}
 	inst := current(c)
+	if req.Record != nil {
+		// Gravar não exige reconectar: vale a partir da próxima chamada atendida
+		if err := s.Repo.Update(inst.Id, map[string]any{"calls_record": *req.Record}); err != nil {
+			fail(c, http.StatusInternalServerError, err)
+			return
+		}
+		inst.CallsRecord = *req.Record
+		if req.Enabled == nil || *req.Enabled == inst.CallsEnabled {
+			ok(c, gin.H{"enabled": inst.CallsEnabled, "record": inst.CallsRecord, "reconnected": false})
+			return
+		}
+	}
 	if err := s.Repo.Update(inst.Id, map[string]any{"calls_enabled": *req.Enabled}); err != nil {
 		fail(c, http.StatusInternalServerError, err)
 		return
@@ -104,7 +122,7 @@ func (s *Server) callSettingsSave(c *gin.Context) {
 		}
 		reconnected = true
 	}
-	ok(c, gin.H{"enabled": inst.CallsEnabled, "reconnected": reconnected})
+	ok(c, gin.H{"enabled": inst.CallsEnabled, "record": inst.CallsRecord, "reconnected": reconnected})
 }
 
 // callICEServers: GET /call/ice-servers?agent=... devolve STUN e TURN com credencial
@@ -173,6 +191,55 @@ func (s *Server) callInfo(c *gin.Context) {
 		}
 	}
 	ok(c, out)
+}
+
+// callRecording: GET /call/recording/:callId devolve o áudio gravado (WAV estéreo de 16 kHz:
+// contato no canal esquerdo, atendente no direito).
+func (s *Server) callRecording(c *gin.Context) {
+	inst := current(c)
+	rec, err := s.Repo.CallByID(inst.Id, c.Param("callId"))
+	if err != nil {
+		failCall(c, err)
+		return
+	}
+	path, found := s.Calls.RecordingFile(inst.Id, rec.CallID)
+	if !rec.Recorded || !found {
+		fail(c, http.StatusNotFound, errors.New("a chamada não tem gravação"))
+		return
+	}
+	c.Header("Content-Disposition", `attachment; filename="chamada-`+safeFile(rec.CallID)+`.wav"`)
+	c.File(path)
+}
+
+// callRecordingDelete: DELETE /call/recording/:callId apaga a gravação (por exemplo, depois de
+// o sistema que usa a BOB guardar uma cópia).
+func (s *Server) callRecordingDelete(c *gin.Context) {
+	inst := current(c)
+	rec, err := s.Repo.CallByID(inst.Id, c.Param("callId"))
+	if err != nil {
+		failCall(c, err)
+		return
+	}
+	if path, found := s.Calls.RecordingFile(inst.Id, rec.CallID); found {
+		if err := os.Remove(path); err != nil {
+			fail(c, http.StatusInternalServerError, err)
+			return
+		}
+	}
+	if err := s.Repo.MarkCallRecorded(inst.Id, rec.CallID, false); err != nil {
+		fail(c, http.StatusInternalServerError, err)
+		return
+	}
+	ok(c, gin.H{"deleted": true})
+}
+
+func safeFile(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r == '-' || r == '_' {
+			return r
+		}
+		return '_'
+	}, s)
 }
 
 type callMediaRequest struct {

@@ -36,6 +36,23 @@ recebidas para poder atender pelo navegador.
 
 Ligar ou desligar reconecta a instância com a mesma sessão (não precisa ler o QR Code de novo).
 
+## Gravar as chamadas
+
+A gravação também fica **desligada** até você ligar, em cada instância. Com ela ligada, toda chamada atendida
+(recebida ou feita) tem o áudio gravado do atendimento até o fim; o vídeo nunca é gravado.
+
+- No painel: **Chamadas** › marque **Gravar o áudio das chamadas atendidas**.
+- Pela API: `POST /call/settings {"record": true}` (não reconecta a instância; vale a partir da próxima chamada).
+
+O arquivo é um WAV de 16 kHz em estéreo, guardado em `DATA_DIR/recordings/<instância>/<chamada>.wav`: o canal
+**esquerdo é o contato** e o **direito é o atendente**. Assim dá para transcrever cada lado e saber quem falou o
+quê. A chamada encerrada traz `"recorded": true` e `"recordingUrl": "/call/recording/<callId>"` no evento
+`CallEnded`, em `/call/list` e em `/call/info`. Baixe com `GET /call/recording/{callId}` e apague com
+`DELETE /call/recording/{callId}` (por exemplo, depois de guardar uma cópia no seu sistema).
+
+Gravar ligações envolve dados pessoais: avise o contato (por exemplo, numa mensagem automática ou no início da
+conversa) e guarde as gravações só pelo tempo necessário.
+
 Se a instância estiver com **Recusar ligações** (`rejectCall`) ligado, as chamadas continuam sendo recusadas, com a
 mensagem configurada, e ficam no histórico como recusadas.
 
@@ -106,11 +123,13 @@ Todas aceitam o token da instância no cabeçalho `apikey`, ou a chave global co
 | Rota | O que faz |
 |---|---|
 | `GET /call/settings` | Chamadas ligadas? Ativas agora? Recusa automática? |
-| `POST /call/settings` | `{"enabled": true}` liga ou desliga |
+| `POST /call/settings` | `{"enabled": true}` liga ou desliga; `{"record": true}` liga ou desliga a gravação |
 | `GET /call/ice-servers?agent=Ana` | STUN e TURN (com senha temporária) para o `RTCPeerConnection` |
 | `GET /call/live` | Chamadas tocando ou em andamento, com o atendente de cada uma |
 | `GET /call/list` | Histórico: `?status=missed\|ended\|rejected\|failed\|ringing\|connected&number=&video=true&since=<unix>&limit=50&offset=0` |
 | `GET /call/info/{callId}` | Uma chamada |
+| `GET /call/recording/{callId}` | Áudio gravado (WAV estéreo: contato à esquerda, atendente à direita) |
+| `DELETE /call/recording/{callId}` | Apaga a gravação |
 | `POST /call/answer` | `{"callId", "sdp", "agent"}` atende no navegador. Outro atendente que tentar recebe **409** |
 | `POST /call/start` | `{"number", "video", "sdp", "agent"}` liga para um número |
 | `POST /call/transfer` | `{"callId", "sdp", "agent"}` passa a chamada para o navegador de outro atendente |

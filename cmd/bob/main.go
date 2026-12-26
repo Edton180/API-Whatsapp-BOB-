@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -58,6 +59,7 @@ func main() {
 		log.Printf("chamadas de voz e vídeo desligadas: %v", err)
 		callMgr = nil
 	} else {
+		callMgr.RecordDir = filepath.Join(cfg.DataDir, "recordings")
 		eng.Calls = callMgr
 	}
 
