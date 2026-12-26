@@ -49,6 +49,16 @@ func TestCallRoutes(t *testing.T) {
 	if r := call(t, h, "DELETE", "/call/recording/NAOEXISTE", tok, nil); r.Code != http.StatusNotFound {
 		t.Fatalf("recording delete: %d", r.Code)
 	}
+	// Apagar histórico: pede callIds ou all; uma que não existe dá 404
+	if r := call(t, h, "DELETE", "/call/history", tok, map[string]any{}); r.Code != http.StatusBadRequest {
+		t.Fatalf("history sem filtro: %d", r.Code)
+	}
+	if r := call(t, h, "DELETE", "/call/history/NAOEXISTE", tok, nil); r.Code != http.StatusNotFound {
+		t.Fatalf("history uma: %d", r.Code)
+	}
+	if r := call(t, h, "DELETE", "/call/history", tok, map[string]any{"all": true}); r.Code != 200 || data(r)["deleted"] != float64(0) {
+		t.Fatalf("history todas: %s", r.Raw)
+	}
 
 	// Menu de voz: precisa do áudio; chamada que não existe dá 404
 	if r := call(t, h, "POST", "/call/play", tok, map[string]any{"callId": "X"}); r.Code != http.StatusBadRequest {

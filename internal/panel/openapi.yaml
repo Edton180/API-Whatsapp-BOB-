@@ -2,7 +2,7 @@
 openapi: 3.0.3
 info:
   title: API WhatsApp BOB
-  version: 2.12.0
+  version: 2.13.0
   description: 'API de WhatsApp escrita em Go sobre a biblioteca whatsmeow. Desenvolvido por Edton Braz.
 
 
@@ -3907,6 +3907,75 @@ paths:
         schema:
           type: string
         description: callId da chamada
+  /call/history/{callId}:
+    delete:
+      tags:
+      - Chamadas
+      summary: Apaga a chamada encerrada do histórico (e a gravação)
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resposta'
+        '400':
+          description: Pedido inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Chave inválida
+        '409':
+          description: Instância não conectada
+      security:
+      - tokenInstancia: []
+      - chaveGlobal: []
+        instancia: []
+      parameters:
+      - name: callId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: callId da chamada
+  /call/history:
+    delete:
+      tags:
+      - Chamadas
+      summary: 'Apaga chamadas encerradas do histórico (e as gravações): callIds (várias) ou all (todas)'
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resposta'
+        '400':
+          description: Pedido inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Chave inválida
+        '409':
+          description: Instância não conectada
+      security:
+      - tokenInstancia: []
+      - chaveGlobal: []
+        instancia: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              callIds:
+              - 3EB0...
+              all: false
   /call/start:
     post:
       tags:

@@ -98,3 +98,34 @@ func TestCallFailedIsFinal(t *testing.T) {
 		t.Fatalf("chamada encerrada não muda mais: %+v", c)
 	}
 }
+
+func TestDeleteCalls(t *testing.T) {
+	r := newCallRepo(t)
+	for _, c := range []Call{{CallID: "A", Status: CallEnded}, {CallID: "B", Status: CallMissed}, {CallID: "C", Status: CallFailed}, {CallID: "VIVA", Status: CallConnected}} {
+		c.InstanceID = "i1"
+		if _, err := r.CreateCall(&c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := r.CreateCall(&Call{InstanceID: "i2", CallID: "OUTRA", Status: CallEnded}); err != nil {
+		t.Fatal(err)
+	}
+	// Uma: só a da instância; a de outra instância com o mesmo pedido fica
+	if got, err := r.DeleteCalls("i1", []string{"A", "OUTRA"}); err != nil || len(got) != 1 || got[0].CallID != "A" {
+		t.Fatalf("uma: %v %v", got, err)
+	}
+	// Em andamento não é apagada nem pelo id
+	if got, _ := r.DeleteCalls("i1", []string{"VIVA"}); len(got) != 0 {
+		t.Fatalf("apagou chamada em andamento: %v", got)
+	}
+	// Todas: sobram só a em andamento e a da outra instância
+	if got, err := r.DeleteCalls("i1", nil); err != nil || len(got) != 2 {
+		t.Fatalf("todas: %v %v", got, err)
+	}
+	if list, total, _ := r.Calls("i1", CallQuery{}); total != 1 || list[0].CallID != "VIVA" {
+		t.Fatalf("sobrou: %v", list)
+	}
+	if _, total, _ := r.Calls("i2", CallQuery{}); total != 1 {
+		t.Fatal("apagou da outra instância")
+	}
+}

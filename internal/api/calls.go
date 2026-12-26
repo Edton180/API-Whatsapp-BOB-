@@ -34,6 +34,8 @@ func (s *Server) registerCalls(r *gin.Engine, inst gin.HandlerFunc) {
 	g.GET("/info/:callId", s.callInfo)
 	g.GET("/recording/:callId", s.callRecording)
 	g.DELETE("/recording/:callId", s.callRecordingDelete)
+	g.DELETE("/history", s.callHistoryDelete)
+	g.DELETE("/history/:callId", s.callHistoryDelete)
 	g.POST("/start", s.callStart)
 	g.POST("/answer", s.callAnswer)
 	g.POST("/transfer", s.callTransfer)
@@ -233,6 +235,41 @@ func (s *Server) callRecordingDelete(c *gin.Context) {
 		return
 	}
 	ok(c, gin.H{"deleted": true})
+}
+
+// callHistoryDelete apaga chamadas encerradas do histórico, com as gravações:
+// DELETE /call/history/:callId (uma), DELETE /call/history {"callIds": [...]} (várias) ou
+// {"all": true} (todas). Chamadas tocando ou atendidas não são apagadas.
+func (s *Server) callHistoryDelete(c *gin.Context) {
+	inst := current(c)
+	var body struct {
+		CallIDs []string `json:"callIds"`
+		All     bool     `json:"all"`
+	}
+	if id := c.Param("callId"); id != "" {
+		body.CallIDs = []string{id}
+	} else if err := c.ShouldBindJSON(&body); err != nil || (!body.All && len(body.CallIDs) == 0) {
+		fail(c, http.StatusBadRequest, errors.New(`informe "callIds" com as chamadas ou "all": true para apagar todas`))
+		return
+	}
+	if body.All {
+		body.CallIDs = nil
+	}
+	list, err := s.Repo.DeleteCalls(inst.Id, body.CallIDs)
+	if err != nil {
+		fail(c, http.StatusInternalServerError, err)
+		return
+	}
+	if c.Param("callId") != "" && len(list) == 0 {
+		fail(c, http.StatusNotFound, store.ErrCallNotFound)
+		return
+	}
+	for i := range list {
+		if path, found := s.Calls.RecordingFile(inst.Id, list[i].CallID); found {
+			_ = os.Remove(path)
+		}
+	}
+	ok(c, gin.H{"deleted": len(list)})
 }
 
 func safeFile(s string) string {

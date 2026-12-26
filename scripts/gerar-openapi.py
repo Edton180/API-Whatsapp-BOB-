@@ -139,6 +139,8 @@ R += [
   ("Chamadas", "get", "/call/info/{callId}", I, "Dados de uma chamada", None),
   ("Chamadas", "get", "/call/recording/{callId}", I, "Áudio gravado da chamada (WAV estéreo 16 kHz: contato à esquerda, atendente à direita)", None),
   ("Chamadas", "delete", "/call/recording/{callId}", I, "Apaga a gravação da chamada", None),
+  ("Chamadas", "delete", "/call/history/{callId}", I, "Apaga a chamada encerrada do histórico (e a gravação)", None),
+  ("Chamadas", "delete", "/call/history", I, "Apaga chamadas encerradas do histórico (e as gravações): callIds (várias) ou all (todas)", {"callIds": ["3EB0..."], "all": False}),
   ("Chamadas", "post", "/call/start", I, "Liga para um número pelo navegador: manda a oferta SDP e recebe a resposta",
    {"number": N, "video": False, "sdp": "v=0...", "agent": "Ana"}),
   ("Chamadas", "post", "/call/answer", I, "Atende no navegador (o primeiro atendente leva; os outros recebem 409)", {"callId": "ABC123", "sdp": "v=0...", "agent": "Ana"}),

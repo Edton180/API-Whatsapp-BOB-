@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 2.13.0 - 2026-12-26
+
+Chamadas.
+
+- **Apagar o histórico de chamadas**: `DELETE /call/history/{callId}` apaga uma chamada,
+  `DELETE /call/history {"callIds": [...]}` apaga várias e `{"all": true}` apaga todas da instância. As gravações
+  das chamadas apagadas também saem do disco. Chamadas tocando ou atendidas não são apagadas. No painel,
+  **Chamadas** › **Histórico** ganhou a lixeira em cada chamada, a seleção e **Apagar todo o histórico**.
+
 ## 2.12.0 - 2026-12-26
 
 Chamadas.

@@ -185,3 +185,21 @@ func (r *Repo) CloseOpenCalls(at time.Time) ([]Call, error) {
 	}
 	return out, nil
 }
+
+// DeleteCalls apaga do histórico as chamadas encerradas da instância: as dos callIds ou, com
+// callIds vazio, todas. Chamadas tocando ou atendidas ficam. Devolve as apagadas.
+func (r *Repo) DeleteCalls(instanceID string, callIDs []string) ([]Call, error) {
+	tx := r.DB.Where("instance_id = ? AND status NOT IN ?", instanceID, []string{CallRinging, CallConnected})
+	if len(callIDs) > 0 {
+		tx = tx.Where("call_id IN ?", callIDs)
+	}
+	var list []Call
+	if err := tx.Find(&list).Error; err != nil || len(list) == 0 {
+		return list, err
+	}
+	ids := make([]uint, len(list))
+	for i := range list {
+		ids[i] = list[i].ID
+	}
+	return list, r.DB.Where("id IN ?", ids).Delete(&Call{}).Error
+}

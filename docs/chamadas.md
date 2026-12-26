@@ -146,6 +146,8 @@ Todas aceitam o token da instância no cabeçalho `apikey`, ou a chave global co
 | `GET /call/info/{callId}` | Uma chamada |
 | `GET /call/recording/{callId}` | Áudio gravado (WAV estéreo: contato à esquerda, atendente à direita) |
 | `DELETE /call/recording/{callId}` | Apaga a gravação |
+| `DELETE /call/history/{callId}` | Apaga a chamada do histórico (e a gravação) |
+| `DELETE /call/history` | Apaga várias (`{"callIds": [...]}`) ou todas (`{"all": true}`); chamadas em andamento ficam |
 | `POST /call/answer` | `{"callId", "sdp", "agent"}` atende no navegador. Outro atendente que tentar recebe **409** |
 | `POST /call/start` | `{"number", "video", "sdp", "agent"}` liga para um número |
 | `POST /call/transfer` | `{"callId", "sdp", "agent"}` passa a chamada para o navegador de outro atendente |
