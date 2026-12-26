@@ -4,8 +4,9 @@
 //
 // O motor de chamadas é a biblioteca meowcaller (MIT), que fala o protocolo de chamadas do
 // WhatsApp sobre a whatsmeow. A ponte com o navegador usa WebRTC (Pion, MIT): o áudio vai em
-// G.722 (ou PCMU) e o vídeo H.264 passa sem ser recodificado. Nada de áudio ou vídeo é gravado:
-// a BOB guarda só os dados da chamada (quem, quando, duração e como terminou).
+// G.722 (ou PCMU) e o vídeo H.264 passa sem ser recodificado. A BOB guarda os dados da chamada
+// (quem, quando, duração e como terminou) e, só se a instância ligar a gravação, o áudio das
+// chamadas atendidas em RecordDir (o vídeo nunca é gravado).
 package calls
 
 import (
@@ -13,6 +14,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -50,6 +53,8 @@ type Manager struct {
 	Engine *engine.Engine
 	Repo   *store.Repo
 	Cfg    config.WebRTC
+	// RecordDir guarda as gravações (um WAV por chamada). Vazio: gravação indisponível.
+	RecordDir string
 
 	api      *webrtc.API
 	closeAPI func() error
@@ -86,6 +91,18 @@ func (m *Manager) Close() error {
 		_ = lc.call.Hangup()
 	}
 	return m.closeAPI()
+}
+
+// RecordingFile devolve o arquivo da gravação da chamada, se existir.
+func (m *Manager) RecordingFile(inst, callID string) (string, bool) {
+	if m == nil || m.RecordDir == "" {
+		return "", false
+	}
+	p := recordingPath(m.RecordDir, inst, callID)
+	if st, err := os.Stat(p); err != nil || st.IsDir() {
+		return "", false
+	}
+	return p, true
 }
 
 func key(inst, callID string) string { return inst + "/" + strings.ToUpper(callID) }
@@ -148,6 +165,7 @@ type liveCall struct {
 
 	src  *liveSource
 	sink *browserSink
+	rec  *recorder
 
 	mu        sync.Mutex
 	br        *bridge
@@ -232,6 +250,7 @@ func (lc *liveCall) onAnswered() {
 	if !first {
 		return
 	}
+	lc.startRecording()
 	if rec, err := lc.m.Repo.MarkCallAnswered(lc.inst, lc.id, time.Now()); err == nil {
 		lc.sess.Emit(EventConnected, callJSON(rec, lc))
 	}
@@ -257,6 +276,7 @@ func (lc *liveCall) onEnd(reason string) {
 		lc.id, wa, out, in, map[bool]string{true: "sim", false: "não"}[br != nil && br.isConnected()])
 	_ = lc.src.Close()
 	_ = lc.sink.Close()
+	recorded := lc.stopRecording()
 	lc.m.mu.Lock()
 	delete(lc.m.live, key(lc.inst, lc.id))
 	lc.m.mu.Unlock()
@@ -272,6 +292,11 @@ func (lc *liveCall) onEnd(reason string) {
 		// Não foi o contato que deixou de atender: a BOB desligou porque o áudio não conectou
 		status, reason = store.CallFailed, failure
 	}
+	if recorded {
+		if err := lc.m.Repo.MarkCallRecorded(lc.inst, lc.id, true); err != nil {
+			lc.sess.Logf("ERROR", "não consegui marcar a gravação da chamada %s: %v", lc.id, err)
+		}
+	}
 	rec, err := lc.m.Repo.FinishCall(lc.inst, lc.id, status, reason, time.Now())
 	if err != nil {
 		lc.sess.Logf("ERROR", "não consegui encerrar a chamada %s: %v", lc.id, err)
@@ -279,6 +304,45 @@ func (lc *liveCall) onEnd(reason string) {
 	}
 	lc.sess.Logf("INFO", "chamada %s encerrada (%s, %s)", lc.id, rec.Status, reason)
 	lc.sess.Emit(EventEnded, callJSON(rec, lc))
+}
+
+// startRecording liga a gravação quando a chamada é atendida (só com "record" na instância).
+func (lc *liveCall) startRecording() {
+	if lc.m.RecordDir == "" || !lc.sess.Instance().CallsRecord {
+		return
+	}
+	r, err := newRecorder(recordingPath(lc.m.RecordDir, lc.inst, lc.id))
+	if err != nil {
+		lc.sess.Logf("ERROR", "não consegui começar a gravar a chamada %s: %v", lc.id, err)
+		return
+	}
+	lc.mu.Lock()
+	lc.rec = r
+	lc.mu.Unlock()
+	lc.src.mu.Lock()
+	lc.src.rec = r
+	lc.src.mu.Unlock()
+	lc.sink.mu.Lock()
+	lc.sink.rec = r
+	lc.sink.mu.Unlock()
+}
+
+// stopRecording fecha o arquivo e diz se ficou alguma gravação.
+func (lc *liveCall) stopRecording() bool {
+	lc.mu.Lock()
+	r := lc.rec
+	lc.rec = nil
+	lc.mu.Unlock()
+	if r == nil {
+		return false
+	}
+	secs, err := r.Close()
+	if err != nil {
+		lc.sess.Logf("ERROR", "gravação da chamada %s falhou: %v", lc.id, err)
+		return false
+	}
+	lc.sess.Logf("INFO", "chamada %s gravada (%d s)", lc.id, secs)
+	return secs > 0 || r.samples > 0
 }
 
 func (lc *liveCall) bridgeRef() *bridge {
@@ -640,6 +704,10 @@ func callJSON(c *store.Call, lc *liveCall) map[string]any {
 		"id": c.CallID, "callId": c.CallID, "remoteJid": c.RemoteJid, "number": strings.SplitN(c.RemoteJid, "@", 2)[0],
 		"fromMe": c.FromMe, "isVideo": c.IsVideo, "status": c.Status, "reason": c.Reason,
 		"startedAt": c.StartedAt.Unix(), "durationSec": c.DurationSec, "live": lc != nil && !c.Final(),
+		"recorded": c.Recorded,
+	}
+	if c.Recorded {
+		out["recordingUrl"] = "/call/recording/" + url.PathEscape(c.CallID)
 	}
 	if c.AnsweredAt != nil {
 		out["answeredAt"] = c.AnsweredAt.Unix()

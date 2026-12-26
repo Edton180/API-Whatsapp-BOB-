@@ -26,8 +26,8 @@ const (
 	ReasonBrowser = "browser_unreachable"
 )
 
-// Call é uma chamada de voz ou vídeo da instância. Só os dados da chamada ficam guardados:
-// áudio e vídeo passam em tempo real e nunca são gravados.
+// Call é uma chamada de voz ou vídeo da instância. Áudio e vídeo passam em tempo real; o áudio
+// só é gravado quando a instância liga a gravação (/call/settings "record").
 type Call struct {
 	ID          uint       `json:"id" gorm:"primaryKey;autoIncrement"`
 	InstanceID  string     `json:"instanceId" gorm:"size:64;not null;uniqueIndex:idx_bob_call,priority:1;index:idx_bob_call_started,priority:1"`
@@ -41,6 +41,7 @@ type Call struct {
 	AnsweredAt  *time.Time `json:"answeredAt"`
 	EndedAt     *time.Time `json:"endedAt"`
 	DurationSec int        `json:"durationSec"`
+	Recorded    bool       `json:"recorded" gorm:"default:false"`
 	CreatedAt   time.Time  `json:"createdAt" gorm:"autoCreateTime"`
 	UpdatedAt   time.Time  `json:"updatedAt" gorm:"autoUpdateTime"`
 }
@@ -124,6 +125,12 @@ func (r *Repo) FinishCall(instanceID, callID, status, reason string, at time.Tim
 		return nil, err
 	}
 	return r.CallByID(instanceID, callID)
+}
+
+// MarkCallRecorded marca (ou desmarca, quando o arquivo foi apagado) a gravação da chamada.
+func (r *Repo) MarkCallRecorded(instanceID, callID string, on bool) error {
+	return r.DB.Model(&Call{}).Where("instance_id = ? AND call_id = ?", instanceID, callID).
+		Update("recorded", on).Error
 }
 
 // CallQuery filtra o histórico de chamadas.

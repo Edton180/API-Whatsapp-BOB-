@@ -123,6 +123,7 @@ type liveSource struct {
 	muted  bool
 	closed bool
 	pushed int // pacotes de áudio recebidos do navegador (diagnóstico)
+	rec    *recorder
 }
 
 func (l *liveSource) push(samples []float32) {
@@ -150,10 +151,14 @@ func (l *liveSource) ReadFrame() ([]float32, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.muted || l.closed {
+		if !l.closed {
+			l.rec.fromAgent(frame) // microfone mudo: o canal do atendente segue em silêncio
+		}
 		return frame, nil
 	}
 	n := copy(frame, l.buf)
 	l.buf = l.buf[n:]
+	l.rec.fromAgent(frame)
 	return frame, nil
 }
 
@@ -179,6 +184,7 @@ type browserSink struct {
 	closed  bool
 	frames  int // quadros de áudio recebidos do WhatsApp (diagnóstico)
 	sent    int // pacotes entregues ao navegador
+	rec     *recorder
 }
 
 func (b *browserSink) WriteFrame(frame []float32) error {
@@ -186,6 +192,7 @@ func (b *browserSink) WriteFrame(frame []float32) error {
 	defer b.mu.Unlock()
 	if !b.closed {
 		b.frames++
+		b.rec.fromContact(frame)
 	}
 	if b.closed || b.track == nil {
 		return nil
