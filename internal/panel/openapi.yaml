@@ -2,7 +2,7 @@
 openapi: 3.0.3
 info:
   title: API WhatsApp BOB
-  version: 2.11.0
+  version: 2.12.0
   description: 'API de WhatsApp escrita em Go sobre a biblioteca whatsmeow. Desenvolvido por Edton Braz.
 
 
@@ -4050,6 +4050,42 @@ paths:
               type: object
             example:
               callId: ABC123
+  /call/play:
+    post:
+      tags:
+      - Chamadas
+      summary: 'Menu de voz: toca um áudio para o contato (atende a chamada recebida sem passar a um atendente); hangup desliga no fim'
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resposta'
+        '400':
+          description: Pedido inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Chave inválida
+        '409':
+          description: Instância não conectada
+      security:
+      - tokenInstancia: []
+      - chaveGlobal: []
+        instancia: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              callId: 3EB0...
+              audio: https://seu-sistema/saudacao.mp3
+              hangup: false
   /call/mute:
     post:
       tags:

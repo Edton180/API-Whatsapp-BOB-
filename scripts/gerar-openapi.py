@@ -144,6 +144,7 @@ R += [
   ("Chamadas", "post", "/call/answer", I, "Atende no navegador (o primeiro atendente leva; os outros recebem 409)", {"callId": "ABC123", "sdp": "v=0...", "agent": "Ana"}),
   ("Chamadas", "post", "/call/transfer", I, "Passa a chamada para o navegador de outro atendente sem derrubar o contato", {"callId": "ABC123", "sdp": "v=0...", "agent": "Bruno"}),
   ("Chamadas", "post", "/call/hangup", I, "Desliga", {"callId": "ABC123"}),
+  ("Chamadas", "post", "/call/play", I, "Menu de voz: toca um áudio para o contato (atende a chamada recebida sem passar a um atendente); hangup desliga no fim", {"callId": "3EB0...", "audio": "https://seu-sistema/saudacao.mp3", "hangup": False}),
   ("Chamadas", "post", "/call/mute", I, "Microfone do atendente (o contato ouve silêncio)", {"callId": "ABC123", "muted": True}),
   ("Chamadas", "post", "/call/camera", I, "Liga ou desliga a câmera (numa chamada de voz, pede para passar a vídeo)", {"callId": "ABC123", "on": True}),
   ("Chamadas", "post", "/call/test", I, "Testa a conexão de áudio do navegador com a BOB sem ligar para ninguém (fecha sozinha em 20 s)", {"sdp": "v=0...", "agent": "Ana"}),

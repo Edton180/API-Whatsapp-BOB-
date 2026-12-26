@@ -56,6 +56,22 @@ conversa) e guarde as gravações só pelo tempo necessário.
 Se a instância estiver com **Recusar ligações** (`rejectCall`) ligado, as chamadas continuam sendo recusadas, com a
 mensagem configurada, e ficam no histórico como recusadas.
 
+## Menu de voz (URA)
+
+O sistema que usa a BOB pode atender a chamada recebida com um áudio antes de um atendente pegar:
+saudação, "aguarde, já vamos atender" ou "não podemos atender agora".
+
+- `POST /call/play {"callId": "...", "audio": "<URL ou base64>", "hangup": false}`: se a chamada ainda está
+  tocando, a BOB atende e toca o áudio para o contato. A chamada continua livre: o primeiro atendente que
+  atender (`/call/answer`) entra na hora e o áudio para.
+- Chame de novo para trocar o áudio (por exemplo, música de espera depois da saudação).
+- `"hangup": true` desliga quando o áudio acaba (mensagem de indisponível). A chamada fica como **perdida**.
+- Formatos: WAV de 16 bits, MP3 e Ogg/Opus; com o ffmpeg instalado (já vem no Docker), qualquer áudio.
+- O WhatsApp não tem teclas nas chamadas: as opções do menu ficam por conta do sistema (por exemplo,
+  mandar uma mensagem com as opções na conversa).
+- Sem atendente em 10 minutos, a BOB desliga sozinha. Enquanto o menu toca, `/call/live` mostra
+  `"menu": true` e o evento `CallMedia` chega com `"menu": true`.
+
 ## Rede: portas, IP público e TURN
 
 O navegador precisa alcançar a BOB por UDP.
@@ -135,6 +151,7 @@ Todas aceitam o token da instância no cabeçalho `apikey`, ou a chave global co
 | `POST /call/transfer` | `{"callId", "sdp", "agent"}` passa a chamada para o navegador de outro atendente |
 | `POST /call/reject` | `{"callId"}` recusa uma chamada tocando |
 | `POST /call/hangup` | `{"callId"}` desliga |
+| `POST /call/play` | `{"callId", "audio", "hangup"}` menu de voz: atende e toca um áudio para o contato |
 | `POST /call/mute` | `{"callId", "muted": true}` microfone do atendente (o contato ouve silêncio) |
 | `POST /call/camera` | `{"callId", "on": true}` câmera; numa chamada de voz pede ao contato para passar a vídeo, e aceita se o contato pediu |
 | `POST /call/ice` | Candidato ICE extra (opcional) |
