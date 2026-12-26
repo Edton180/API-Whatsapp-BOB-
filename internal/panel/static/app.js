@@ -507,6 +507,7 @@
     const pill = $("#call-state");
     if (st.error || !st.available) { pill.textContent = st.error || "indisponível no servidor"; pill.className = "pill bad"; return; }
     $("#call-enabled").checked = !!st.enabled;
+    $("#call-record").checked = !!st.record;
     pill.textContent = st.active ? "recebendo chamadas" : st.enabled ? "ligadas (aguardando conexão)" : "desligadas";
     pill.className = "pill " + (st.active ? "ok" : st.enabled ? "warn" : "");
     if (st.rejectCall && st.enabled) { pill.textContent += " · recusa automática ativa"; pill.className = "pill warn"; }
@@ -515,6 +516,11 @@
     const r = await api("POST", "/call/settings", { enabled: e.target.checked }, callInst());
     toast(r.enabled ? "Chamadas ligadas" + (r.reconnected ? " (instância reconectada)" : "") : "Chamadas desligadas");
     setTimeout(loadCallSettings, 1500);
+  }).finally(loadCallSettings));
+
+  $("#call-record").addEventListener("change", (e) => run(null, async () => {
+    const r = await api("POST", "/call/settings", { record: e.target.checked }, callInst());
+    toast(r.record ? "Gravação ligada (vale para as próximas chamadas atendidas)" : "Gravação desligada");
   }).finally(loadCallSettings));
 
   function callRow(c, live) {
@@ -530,6 +536,8 @@
     } else if (live) {
       actions = (phone && phone.id === c.callId ? "" : `<button class="btn small" data-call="transfer" data-id="${esc(c.callId)}">Puxar para este navegador</button>`) +
         `<button class="btn danger small" data-call="hangup" data-id="${esc(c.callId)}">Desligar</button>`;
+    } else if (c.recorded) {
+      actions = `<button class="btn small" data-call="recording" data-id="${esc(c.callId)}">Ouvir gravação</button>`;
     }
     const agent = c.agent ? ` · ${esc(c.agent)}` : "";
     return `<div class="call-row ${live && c.status === "ringing" ? "ringing" : ""}"><span>${kind} ${dir}</span><div class="who"><strong>${esc(fmtNum(c))}</strong><div class="muted small">${when}${agent}${c.durationSec ? " · " + fmtDur(c.durationSec) : ""}${c.reason ? " · " + esc(c.reason) : ""}</div></div><span class="pill ${cls}">${esc(label)}</span>${actions}</div>`;
@@ -648,6 +656,15 @@
         await api("POST", "/call/reject", { callId: id }, callInst());
       } else if (act === "hangup") {
         await api("POST", "/call/hangup", { callId: id }, callInst());
+      } else if (act === "recording") {
+        // A rota pede o apikey no cabeçalho: baixa o arquivo e abre num player
+        const res = await fetch("/call/recording/" + encodeURIComponent(id), { headers: { apikey: KEY, instance: callInst() } });
+        if (!res.ok) throw new Error("Gravação indisponível (" + res.status + ")");
+        const audio = new Audio(URL.createObjectURL(await res.blob()));
+        audio.controls = true;
+        b.replaceWith(audio);
+        audio.play().catch(() => {});
+        return;
       }
       pollCalls();
     });

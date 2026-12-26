@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 2.11.0 - 2026-12-26
+
+Chamadas.
+
+- **Gravação das chamadas** (opcional, por instância): `POST /call/settings {"record": true}` ou, no painel,
+  **Chamadas** › **Gravar o áudio das chamadas atendidas**. Liga sem reconectar a instância. Cada chamada atendida
+  vira um WAV de 16 kHz em estéreo (contato no canal esquerdo, atendente no direito), para transcrever cada lado.
+- **`GET /call/recording/{callId}`** baixa e **`DELETE /call/recording/{callId}`** apaga a gravação. A chamada traz
+  `recorded` e `recordingUrl` no evento `CallEnded`, em `/call/list` e em `/call/info`. No painel, o histórico
+  ganha o botão **Ouvir gravação**.
+
 ## 2.10.2 - 2026-12-21
 
 Atualizações.

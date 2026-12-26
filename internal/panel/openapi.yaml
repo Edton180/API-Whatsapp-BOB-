@@ -2,7 +2,7 @@
 openapi: 3.0.3
 info:
   title: API WhatsApp BOB
-  version: 2.10.2
+  version: 2.11.0
   description: 'API de WhatsApp escrita em Go sobre a biblioteca whatsmeow. Desenvolvido por Edton Braz.
 
 
@@ -3700,7 +3700,7 @@ paths:
     post:
       tags:
       - Chamadas
-      summary: Liga ou desliga as chamadas (reconecta a instância sem QR Code)
+      summary: Liga ou desliga as chamadas (reconecta a instância sem QR Code) e a gravação do áudio (record, sem reconectar)
       responses:
         '200':
           description: Sucesso
@@ -3730,6 +3730,7 @@ paths:
               type: object
             example:
               enabled: true
+              record: false
   /call/ice-servers:
     get:
       tags:
@@ -3813,6 +3814,71 @@ paths:
       tags:
       - Chamadas
       summary: Dados de uma chamada
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resposta'
+        '400':
+          description: Pedido inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Chave inválida
+        '409':
+          description: Instância não conectada
+      security:
+      - tokenInstancia: []
+      - chaveGlobal: []
+        instancia: []
+      parameters:
+      - name: callId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: callId da chamada
+  /call/recording/{callId}:
+    get:
+      tags:
+      - Chamadas
+      summary: 'Áudio gravado da chamada (WAV estéreo 16 kHz: contato à esquerda, atendente à direita)'
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resposta'
+        '400':
+          description: Pedido inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Chave inválida
+        '409':
+          description: Instância não conectada
+      security:
+      - tokenInstancia: []
+      - chaveGlobal: []
+        instancia: []
+      parameters:
+      - name: callId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: callId da chamada
+    delete:
+      tags:
+      - Chamadas
+      summary: Apaga a gravação da chamada
       responses:
         '200':
           description: Sucesso
