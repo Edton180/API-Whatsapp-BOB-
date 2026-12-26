@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 2.12.0 - 2026-12-26
+
+Chamadas.
+
+- **Menu de voz (URA)**: `POST /call/play {"callId", "audio", "hangup"}` atende a chamada recebida e toca um áudio
+  para o contato (saudação, espera ou indisponível) enquanto nenhum atendente atende. A chamada segue livre: o
+  primeiro atendente que atender entra e o áudio para. `"hangup": true` desliga no fim do áudio. Sem atendente
+  em 10 minutos a BOB desliga. WAV, MP3, Ogg/Opus e, com ffmpeg, qualquer formato.
+
 ## 2.11.0 - 2026-12-26
 
 Chamadas.

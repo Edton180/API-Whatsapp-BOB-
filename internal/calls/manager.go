@@ -177,6 +177,7 @@ type liveCall struct {
 	failure   string // motivo técnico quando a própria BOB derrubou a chamada
 	connected bool
 	ended     bool
+	menu      bool // a BOB atendeu para tocar o menu de voz; o atendente ainda não pegou
 }
 
 // track liga os dois lados da chamada. remote vazio: o número sai do LID da chamada.
@@ -510,7 +511,13 @@ func (m *Manager) Answer(inst, callID string, md Media) (*Result, error) {
 		release()
 		return nil, err
 	}
-	if err := lc.call.Answer(); err != nil {
+	lc.mu.Lock()
+	menu := lc.menu
+	lc.mu.Unlock()
+	if menu {
+		// A BOB já atendeu para o menu de voz: o áudio para e o atendente entra
+		lc.src.stopPrompt()
+	} else if err := lc.call.Answer(); err != nil {
 		_ = lc.call.Hangup()
 		return nil, fmt.Errorf("o WhatsApp não aceitou atender: %w", err)
 	}
@@ -692,7 +699,7 @@ func (lc *liveCall) state() map[string]any {
 	defer lc.mu.Unlock()
 	return map[string]any{
 		"agent": lc.agent, "muted": lc.muted, "camera": lc.camera, "videoRequest": lc.upgrade,
-		"browser": lc.br != nil, "peerVideo": lc.call.IsReceivingVideo(),
+		"browser": lc.br != nil, "peerVideo": lc.call.IsReceivingVideo(), "menu": lc.menu && !lc.connected,
 	}
 }
 

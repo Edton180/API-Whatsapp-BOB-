@@ -17,6 +17,7 @@ import (
 
 	"github.com/edton180/api-whatsapp-bob/internal/calls"
 	"github.com/edton180/api-whatsapp-bob/internal/engine"
+	"github.com/edton180/api-whatsapp-bob/internal/media"
 	"github.com/edton180/api-whatsapp-bob/internal/store"
 )
 
@@ -37,6 +38,7 @@ func (s *Server) registerCalls(r *gin.Engine, inst gin.HandlerFunc) {
 	g.POST("/answer", s.callAnswer)
 	g.POST("/transfer", s.callTransfer)
 	g.POST("/hangup", s.callHangup)
+	g.POST("/play", s.callPlay)
 	g.POST("/mute", s.callMute)
 	g.POST("/camera", s.callCamera)
 	g.POST("/ice", s.callICE)
@@ -360,6 +362,45 @@ func (s *Server) callHangup(c *gin.Context) {
 	}
 	if req, okReq := bindCallID(c); okReq {
 		callReply(c, s.Calls.Hangup(current(c).Id, req.CallID))
+	}
+}
+
+// callPlay: POST /call/play {"callId": "...", "audio": "<url ou base64>", "hangup": false} toca um
+// áudio para o contato (menu de voz). A chamada recebida que ainda toca é atendida pela BOB e
+// continua livre para o primeiro atendente; "hangup": true desliga quando o áudio acaba.
+func (s *Server) callPlay(c *gin.Context) {
+	if !s.callsReady(c) {
+		return
+	}
+	var req struct {
+		CallID string `json:"callId"`
+		Audio  string `json:"audio"`
+		Hangup bool   `json:"hangup"`
+	}
+	if !bind(c, &req) {
+		return
+	}
+	if req.CallID == "" || strings.TrimSpace(req.Audio) == "" {
+		fail(c, http.StatusBadRequest, errors.New(`informe "callId" e "audio" (URL ou base64)`))
+		return
+	}
+	data, _, err := media.Load(c.Request.Context(), req.Audio)
+	if err != nil {
+		fail(c, http.StatusBadRequest, fmt.Errorf("áudio: %w", err))
+		return
+	}
+	out, err := s.Calls.Play(c.Request.Context(), current(c).Id, req.CallID, data, req.Hangup)
+	switch {
+	case errors.Is(err, calls.ErrAnswered):
+		fail(c, http.StatusConflict, err)
+	case err != nil && (errors.Is(err, calls.ErrNotLive) || errors.Is(err, store.ErrCallNotFound)):
+		failCall(c, err)
+	case err != nil && strings.HasPrefix(err.Error(), "o WhatsApp"):
+		failCall(c, err)
+	case err != nil:
+		fail(c, http.StatusBadRequest, err)
+	default:
+		ok(c, out)
 	}
 }
 

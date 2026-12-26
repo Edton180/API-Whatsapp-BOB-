@@ -50,6 +50,14 @@ func TestCallRoutes(t *testing.T) {
 		t.Fatalf("recording delete: %d", r.Code)
 	}
 
+	// Menu de voz: precisa do áudio; chamada que não existe dá 404
+	if r := call(t, h, "POST", "/call/play", tok, map[string]any{"callId": "X"}); r.Code != http.StatusBadRequest {
+		t.Fatalf("play sem áudio: %d", r.Code)
+	}
+	if r := call(t, h, "POST", "/call/play", tok, map[string]any{"callId": "X", "audio": "UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA="}); r.Code != http.StatusNotFound {
+		t.Fatalf("play: %d %s", r.Code, r.Raw)
+	}
+
 	r = call(t, h, "GET", "/call/ice-servers?agent=ana", tok, nil)
 	if r.Code != 200 || !strings.Contains(r.Raw, "stun:") || strings.Contains(r.Raw, "credential") {
 		t.Fatalf("ice: %s", r.Raw)

@@ -124,6 +124,9 @@ type liveSource struct {
 	closed bool
 	pushed int // pacotes de áudio recebidos do navegador (diagnóstico)
 	rec    *recorder
+
+	prompt     meowcaller.AudioSource // áudio do menu de voz tocando para o contato
+	promptDone func()
 }
 
 func (l *liveSource) push(samples []float32) {
@@ -150,6 +153,10 @@ func (l *liveSource) ReadFrame() ([]float32, error) {
 	frame := make([]float32, meowcaller.FrameSamples)
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if !l.closed && l.nextPrompt(frame) {
+		l.rec.fromAgent(frame)
+		return frame, nil
+	}
 	if l.muted || l.closed {
 		if !l.closed {
 			l.rec.fromAgent(frame) // microfone mudo: o canal do atendente segue em silêncio
@@ -166,7 +173,12 @@ func (l *liveSource) Close() error {
 	l.mu.Lock()
 	l.closed = true
 	l.buf = nil
+	p := l.prompt
+	l.prompt, l.promptDone = nil, nil
 	l.mu.Unlock()
+	if p != nil {
+		_ = p.Close()
+	}
 	return nil
 }
 
